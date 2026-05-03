@@ -1,0 +1,392 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Gerador de Números Aleatórios</title>
+    
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+
+    <style>
+        /* Reset básico e tipografia */
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        body {
+            background-color: #f0f2f5;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            color: #333;
+            padding: 20px;
+        }
+
+        .container {
+            background-color: #ffffff;
+            padding: 30px;
+            border-radius: 12px;
+            box-shadow: 0 8px 16px rgba(0,0,0,0.1);
+            width: 100%;
+            max-width: 450px;
+        }
+
+        h2 {
+            text-align: center;
+            margin-bottom: 20px;
+            color: #1a73e8;
+        }
+
+        .form-group {
+            margin-bottom: 15px;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 5px;
+            font-weight: 600;
+            font-size: 14px;
+        }
+
+        input[type="number"], 
+        input[type="text"],
+        select {
+            width: 100%;
+            padding: 10px;
+            border: 1px solid #ccc;
+            border-radius: 6px;
+            font-size: 16px;
+            outline: none;
+            transition: border-color 0.3s;
+        }
+
+        input:focus, select:focus {
+            border-color: #1a73e8;
+        }
+
+        .flex-row {
+            display: flex;
+            gap: 10px;
+        }
+
+        button {
+            width: 100%;
+            padding: 12px;
+            border: none;
+            border-radius: 6px;
+            font-size: 16px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: background-color 0.3s, transform 0.1s;
+            margin-top: 10px;
+        }
+
+        button:active {
+            transform: scale(0.98);
+        }
+
+        .btn-single {
+            background-color: #e8f0fe;
+            color: #1a73e8;
+            border: 1px solid #1a73e8;
+        }
+
+        .btn-single:hover {
+            background-color: #d2e3fc;
+        }
+
+        .btn-zip {
+            background-color: #1a73e8;
+            color: #ffffff;
+        }
+
+        .btn-zip:hover {
+            background-color: #1557b0;
+        }
+
+        .btn-size {
+            background-color: #34a853;
+            color: #ffffff;
+        }
+
+        .btn-size:hover {
+            background-color: #2d8c45;
+        }
+
+        .result-box {
+            margin-top: 20px;
+            padding: 15px;
+            background-color: #f8f9fa;
+            border: 1px dashed #ccc;
+            border-radius: 6px;
+            text-align: center;
+            font-size: 24px;
+            font-weight: bold;
+            letter-spacing: 1px;
+            min-height: 60px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        hr {
+            border: 0;
+            height: 1px;
+            background: #eee;
+            margin: 20px 0;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <h2>Gerador de Números</h2>
+
+        <div class="form-group">
+            <button class="btn-single" id="btnSingle">Gerar 1 Número Aleatório</button>
+        </div>
+        
+        <div class="result-box" id="singleResult">
+            27 9XXXX-XXXX
+        </div>
+
+        <hr>
+
+        <div class="form-group">
+            <label for="qtdNumbers">Quantidade de números a gerar:</label>
+            <input type="number" id="qtdNumbers" min="1" placeholder="Ex: 1000">
+        </div>
+
+        <div class="form-group">
+            <label for="zipName">Nome do arquivo ZIP:</label>
+            <input type="text" id="zipName" placeholder="Ex: meus_numeros">
+        </div>
+
+        <div class="form-group">
+            <button class="btn-zip" id="btnZip">Gerar e Baixar ZIP (Por Quantidade)</button>
+        </div>
+
+        <hr>
+
+        <div class="form-group">
+            <label for="sizeNumbers">Gerar por Tamanho do Arquivo (TXT interno):</label>
+            <div class="flex-row">
+                <input type="number" id="sizeNumbers" min="1" step="any" placeholder="Ex: 10">
+                <select id="sizeUnit" style="width: 100px;">
+                    <option value="KB">KB</option>
+                    <option value="MB" selected>MB</option>
+                </select>
+            </div>
+        </div>
+
+        <div class="form-group">
+            <button class="btn-size" id="btnSizeZip">Gerar e Baixar ZIP (Por Tamanho)</button>
+        </div>
+    </div>
+
+    <script>
+        // Eventos DOM principais
+        const btnSingle = document.getElementById('btnSingle');
+        const singleResult = document.getElementById('singleResult');
+        const btnZip = document.getElementById('btnZip');
+        const btnSizeZip = document.getElementById('btnSizeZip');
+        const inputQtd = document.getElementById('qtdNumbers');
+        const inputZipName = document.getElementById('zipName');
+        const inputSize = document.getElementById('sizeNumbers');
+        const selectUnit = document.getElementById('sizeUnit');
+
+        console.log('[Sistema] Script inicializado. Aguardando interações do usuário...');
+
+        // Função utilitária para gerar dígitos aleatórios
+        const generateRandomDigits = (length) => {
+            let result = '';
+            for (let i = 0; i < length; i++) {
+                result += Math.floor(Math.random() * 10); // Gera um número de 0 a 9
+            }
+            return result;
+        };
+
+        // Função principal que cria o número no formato exato celular válido: "27 9XXXX-XXXX"
+        // Cada número gerado ocupa 13 bytes em texto puro.
+        const createPhoneNumber = () => {
+            // Regra do Celular no Brasil: Inicia com 9. 
+            // Para maior realismo, o segundo dígito (após o 9) nos celulares do ES geralmente é 6, 7, 8 ou 9.
+            const validSecondDigits = ['6', '7', '8', '9'];
+            const secondDigit = validSecondDigits[Math.floor(Math.random() * validSecondDigits.length)];
+            
+            // Constrói a primeira parte: O 9 obrigatório + 1 dígito válido + 3 dígitos aleatórios
+            const part1 = '9' + secondDigit + generateRandomDigits(3); 
+            
+            const part2 = generateRandomDigits(4); // 4 dígitos depois do hífen
+            return `27 ${part1}-${part2}`;
+        };
+
+        // Evento 1: Gerar apenas um número na tela
+        btnSingle.addEventListener('click', () => {
+            console.group('=== Geração de Número Único ===');
+            console.log('[Ação] Botão "Gerar 1 Número Aleatório" clicado.');
+            
+            const newNumber = createPhoneNumber();
+            console.log(`[Sucesso] Número gerado aleatoriamente: ${newNumber}`);
+            
+            singleResult.textContent = newNumber;
+            console.log('[Interface] Caixa de resultado atualizada com o novo número.');
+            
+            console.groupEnd();
+        });
+
+        // Evento 2: Gerar múltiplos números por QUANTIDADE e criar o ZIP
+        btnZip.addEventListener('click', async () => {
+            console.group('=== Geração Personalizada (Quantidade) e Criação de ZIP ===');
+            console.log('[Ação] Botão "Gerar e Baixar ZIP (Por Quantidade)" clicado.');
+
+            const qtd = parseInt(inputQtd.value);
+            console.log(`[Input] Valor lido no campo quantidade: "${inputQtd.value}" (Convertido para número: ${qtd})`);
+            
+            if (isNaN(qtd) || qtd <= 0) {
+                console.error('[Erro] A quantidade informada é inválida (NaN ou <= 0). Interrompendo processo.');
+                alert('Por favor, insira uma quantidade válida de números (maior que zero).');
+                console.groupEnd();
+                return;
+            }
+
+            let zipName = inputZipName.value.trim();
+            if (zipName === '') zipName = 'numeros_gerados';
+            console.log(`[Validação] Nome do ZIP validado: "${zipName}"`);
+
+            console.log(`[Processamento] Iniciando o loop para gerar ${qtd} números...`);
+            
+            const numbersArray = [];
+            console.groupCollapsed(`[Lista] Visualizar todos os ${qtd} números gerados:`);
+            for (let i = 0; i < qtd; i++) {
+                const generatedNum = createPhoneNumber();
+                numbersArray.push(generatedNum);
+                console.log(`[Índice ${i + 1}] Gerou: ${generatedNum}`);
+            }
+            console.groupEnd();
+
+            const textContent = numbersArray.join('\n');
+            const zip = new JSZip();
+            zip.file(`${zipName}.txt`, textContent);
+
+            try {
+                console.log('[JSZip] Processando e compactando o arquivo ZIP...');
+                const content = await zip.generateAsync({ type: "blob" });
+                
+                const link = document.createElement('a');
+                link.href = URL.createObjectURL(content);
+                link.download = `${zipName}.zip`;
+                
+                document.body.appendChild(link);
+                link.click();
+                document.body.removeChild(link);
+                
+                console.log(`[Sucesso] O download do arquivo "${zipName}.zip" foi disparado para o usuário!`);
+            } catch (error) {
+                console.error("[Erro Fatal] Ocorreu uma exceção ao tentar gerar/baixar o ZIP:", error);
+                alert('Ocorreu um erro ao gerar o arquivo ZIP.');
+            }
+
+            console.groupEnd();
+        });
+
+        // Evento 3: Gerar múltiplos números por TAMANHO e criar o ZIP
+        btnSizeZip.addEventListener('click', async () => {
+            console.group('=== Geração Personalizada (Tamanho) e Criação de ZIP ===');
+            console.log('[Ação] Botão "Gerar e Baixar ZIP (Por Tamanho)" clicado.');
+
+            const sizeValue = parseFloat(inputSize.value);
+            const unit = selectUnit.value;
+            
+            console.log(`[Input] Valor lido no campo tamanho: "${inputSize.value}" ${unit}`);
+
+            if (isNaN(sizeValue) || sizeValue <= 0) {
+                console.error('[Erro] O tamanho informado é inválido. Interrompendo processo.');
+                alert('Por favor, insira um tamanho válido (maior que zero).');
+                console.groupEnd();
+                return;
+            }
+
+            // Cálculo dos Bytes: 1 KB = 1024 bytes, 1 MB = 1024 * 1024 bytes
+            const multiplier = unit === 'MB' ? 1048576 : 1024;
+            const targetBytes = Math.floor(sizeValue * multiplier);
+            
+            // Cada linha tem 13 caracteres (13 bytes) + 1 quebra de linha ('\n' = 1 byte). Total: 14 bytes por número.
+            // A última linha não tem quebra de linha, então a fórmula exata do tamanho final é: (Qtd * 14) - 1
+            // Para encontrar a quantidade (Qtd) que cabe no tamanho alvo: Qtd = (targetBytes + 1) / 14
+            const qtdToGenerate = Math.floor((targetBytes + 1) / 14);
+            const actualBytesAchieved = (qtdToGenerate * 14) - 1;
+
+            console.log(`[Matemática] Alvo desejado em bytes: ${targetBytes} bytes.`);
+            console.log(`[Matemática] Quantidade máxima de números que cabem sem ultrapassar: ${qtdToGenerate}`);
+            console.log(`[Matemática] Tamanho EXATO em bytes que o arquivo de texto terá: ${actualBytesAchieved} bytes.`);
+            
+            if (actualBytesAchieved !== targetBytes) {
+                const diff = targetBytes - actualBytesAchieved;
+                console.warn(`[Aviso] Devido à formatação estrita de 13 caracteres solicitada pelo usuário, faltaram ${diff} byte(s) para cravar perfeitamente os ${targetBytes} bytes. Isso é matematicamente esperado para manter a formatação intacta.`);
+            }
+
+            if (qtdToGenerate <= 0) {
+                console.error('[Erro] O tamanho solicitado é menor que o necessário para gerar 1 único número (mínimo de 13 bytes).');
+                alert('O tamanho é muito pequeno para gerar sequer um número. Tente um valor maior.');
+                console.groupEnd();
+                return;
+            }
+
+            let zipName = inputZipName.value.trim();
+            if (zipName === '') zipName = `numeros_${sizeValue}${unit}`;
+            console.log(`[Validação] Nome do ZIP definido para: "${zipName}"`);
+
+            console.log(`[Processamento] Iniciando o loop pesado para gerar ${qtdToGenerate} números. Isso pode levar alguns segundos dependendo do tamanho...`);
+
+            // Geração em massa
+            const numbersArray = [];
+            
+            console.groupCollapsed(`[Lista] Visualizar todos os ${qtdToGenerate} números gerados pelo tamanho de ${sizeValue}${unit}:`);
+            for (let i = 0; i < qtdToGenerate; i++) {
+                const generatedNum = createPhoneNumber();
+                numbersArray.push(generatedNum);
+                
+                // Logging de cada número (pode sobrecarregar o console se for + de 1 milhão, mas o requisito exige mostrar tudo)
+                console.log(`[Índice ${i + 1}] Gerou: ${generatedNum}`);
+            }
+            console.groupEnd();
+
+            console.log('[Processamento] Conversão do array para texto contínuo em andamento...');
+            const textContent = numbersArray.join('\n');
+            
+            // Validação de segurança final no console
+            const textByteSize = new Blob([textContent]).size;
+            console.log(`[Auditoria] Tamanho real do arquivo de texto em memória constatado pelo navegador: ${textByteSize} bytes.`);
+
+            const zip = new JSZip();
+            zip.file(`${zipName}.txt`, textContent);
+
+            try {
+                console.log('[JSZip] Compactando arquivo para ZIP...');
+                const content = await zip.generateAsync({ type: "blob" });
+                console.log(`[Sucesso] ZIP gerado! Tamanho compactado (Blob): ${content.size} bytes.`);
+                
+                const link = document.createElement('a');
+                link.href = URL.createObjectURL(content);
+                link.download = `${zipName}.zip`;
+                
+                document.body.appendChild(link);
+                link.click();
+                document.body.removeChild(link);
+                
+                console.log(`[Sucesso] O download do arquivo foi disparado.`);
+            } catch (error) {
+                console.error("[Erro Fatal] Ocorreu uma exceção ao processar o tamanho:", error);
+                alert('Ocorreu um erro ao processar arquivos muito grandes.');
+            }
+
+            console.groupEnd();
+        });
+    </script>
+</body>
+</html>
